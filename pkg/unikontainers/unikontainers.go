@@ -50,7 +50,7 @@ var uniklog = logrus.WithField("subsystem", "unikontainers")
 
 var ErrQueueProxy = errors.New("this a queue proxy container")
 var ErrNotUnikernel = errors.New("this is not a unikernel container")
-var ErrNotExistingNS = errors.New("the namespace does not exist")
+var ErrNotExistingNSPath = errors.New("the namespace does not exist")
 
 // Unikontainer holds the data necessary to create, manage and delete unikernel containers
 type Unikontainer struct {
@@ -640,7 +640,7 @@ func (u *Unikontainer) Kill() error {
 	// the namespace gets destroyed.
 	err := u.joinSandboxNetNs()
 	if err != nil {
-		if errors.Is(err, ErrNotExistingNS) {
+		if errors.Is(err, ErrNotExistingNSPath) {
 			// There is no network namespace to join.
 			// Most probably the sandbox is dead and the namespace
 			// has been destroyed.
@@ -732,12 +732,12 @@ func (u *Unikontainer) Delete() error {
 	return os.RemoveAll(u.BaseDir)
 }
 
-// joinSandboxNetns joins the network namespace of the sandbox
+// joinSandboxNetNs joins the network namespace of the sandbox
 // This function should be called only from a locked thread
 // (i.e. runtime. LockOSThread())
 func (u Unikontainer) joinSandboxNetNs() error {
 	netNsPath, err := findNS(u.Spec.Linux.Namespaces, specs.NetworkNamespace)
-	if err != nil && !errors.Is(err, ErrNotExistingNS) {
+	if err != nil {
 		return err
 	}
 	// In case no path was specified for the network namespace it means,
@@ -745,10 +745,10 @@ func (u Unikontainer) joinSandboxNetNs() error {
 	// using the pid of the monitor process.
 	if netNsPath == "" {
 		netNsPath = fmt.Sprintf("/proc/%d/ns/net", u.State.Pid)
-		err := checkValidNsPath(netNsPath)
-		if err != nil {
-			return err
-		}
+	}
+	err = checkValidNsPath(netNsPath)
+	if err != nil {
+		return err
 	}
 	uniklog.WithFields(logrus.Fields{
 		"path": netNsPath,

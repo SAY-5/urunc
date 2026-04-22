@@ -171,7 +171,7 @@ func remove(s []string, i int) []string {
 func checkValidNsPath(path string) error {
 	// only set to join this namespace if it exists
 	if _, err := os.Lstat(path); err != nil {
-		return ErrNotExistingNS
+		return ErrNotExistingNSPath
 	}
 	// do not allow namespace path with comma as we use it to separate
 	// the namespace paths
@@ -251,10 +251,6 @@ func fileExists(fpath string) bool {
 func findNS(namespaces []specs.LinuxNamespace, nsType specs.LinuxNamespaceType) (string, error) {
 	for _, ns := range namespaces {
 		if ns.Type == nsType {
-			err := checkValidNsPath(ns.Path)
-			if err != nil {
-				return "", err
-			}
 			return ns.Path, nil
 		}
 	}
